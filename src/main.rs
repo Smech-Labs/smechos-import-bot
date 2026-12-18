@@ -95,7 +95,7 @@ fn cmd_import(args: &[String]) -> Result<(), String> {
         fedora_base: std::env::var("SMECHOS_FEDORA_BASE").unwrap_or_else(|_| "https://src.fedoraproject.org/rpms".to_string()),
         branch,
         author_name: "SmechOS Import Bot".to_string(),
-        author_email: "smech@smech.xyz".to_string(),
+        author_email: "smechlabs@smechlabs.org".to_string(),
     };
     let (mut imported, mut unchanged, mut failed) = (0, 0, Vec::new());
     for (i, name) in names.iter().enumerate() {
