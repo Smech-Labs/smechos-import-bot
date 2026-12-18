@@ -43,3 +43,15 @@ Key rotation: GitHub allows several keys per App. Add the new key, switch `SMECH
 
 `cargo test --release` (needs `git` and `openssl`). The tests build fake Fedora repositories and import from
 them, and check the JWT's claims and signature against the key's public half.
+
+## Deployment (CX33)
+
+`deploy/` holds what runs on the Hetzner CX33: an unprivileged `smechbot` user, `smechos-import-run` (keeps a
+checkout current and imports the packages listed in `/etc/smechos-import/packages.txt`), a hardened systemd
+service and a daily timer. The timer stays disabled until the GitHub App key is in
+`/etc/smechos-import/app-key.pem` (owner `smechbot`, mode 600) and `SMECHBOT_APP_ID` is set in
+`/etc/smechos-import/env`.
+
+The CX33's root disk is small and shared (Authentik's Postgres lives on it), so the bot stops when the disk has
+less than 6 GB free (`--min-free-gb`), and the runner refuses to start under the same limit. Build the binary
+against glibc 2.41 or older (Debian 13), not Rawhide's.

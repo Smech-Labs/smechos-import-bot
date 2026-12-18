@@ -24,6 +24,7 @@ import options:
   --branch NAME    Fedora branch (default: rawhide)
   --push           push the target branch afterwards, authenticated as the GitHub App
   --pause SECONDS  wait between packages, to be gentle with Fedora's servers (default: 1)
+  --min-free-gb N  stop when the disk holding the target has less than N GB free (default: 6)
 
 Environment: SMECHBOT_APP_ID, SMECHBOT_KEY (path of the App's .pem), SMECHBOT_INSTALLATION_ID (optional),
 SMECHBOT_ORG (default Smech-Labs), SMECHBOT_STATE, SMECHOS_FEDORA_BASE (default https://src.fedoraproject.org/rpms).",
@@ -68,7 +69,7 @@ fn cmd_import(args: &[String]) -> Result<(), String> {
     let mut target = PathBuf::from(".");
     let mut names: Vec<String> = Vec::new();
     let mut branch = "rawhide".to_string();
-    let (mut push, mut pause) = (false, 1u64);
+    let (mut push, mut pause, mut min_free_gb) = (false, 1u64, 6u64);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -76,6 +77,7 @@ fn cmd_import(args: &[String]) -> Result<(), String> {
             "--list" => names.extend(read_list(it.next().ok_or("--list needs a file")?)?),
             "--branch" => branch = it.next().ok_or("--branch needs a name")?.clone(),
             "--push" => push = true,
+            "--min-free-gb" => min_free_gb = it.next().and_then(|s| s.parse().ok()).ok_or("--min-free-gb needs a number")?,
             "--pause" => pause = it.next().and_then(|s| s.parse().ok()).ok_or("--pause needs a number of seconds")?,
             other if other.starts_with('-') => return Err(format!("unknown option {other}")),
             other => names.push(other.to_string()),
@@ -98,7 +100,13 @@ fn cmd_import(args: &[String]) -> Result<(), String> {
         author_email: "smechlabs@smechlabs.org".to_string(),
     };
     let (mut imported, mut unchanged, mut failed) = (0, 0, Vec::new());
+    let min_free = min_free_gb * (1u64 << 30);
     for (i, name) in names.iter().enumerate() {
+        let free = util::free_bytes(&target)?;
+        if free < min_free {
+            println!("\nstopping: only {} MiB free where the target lives (limit {min_free_gb} GB); {} package(s) not imported", free >> 20, names.len() - i);
+            return Err("disk space is below the limit".to_string());
+        }
         match import::import_one(&cfg, name) {
             Ok(import::Outcome::Imported { commit, files }) => {
                 imported += 1;

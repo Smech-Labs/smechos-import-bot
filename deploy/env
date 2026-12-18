@@ -1,0 +1,3 @@
+# Not a secret: the App's numeric ID. The private key is /etc/smechos-import/app-key.pem (mode 600, owner smechbot).
+SMECHBOT_APP_ID=
+SMECHBOT_ORG=Smech-Labs

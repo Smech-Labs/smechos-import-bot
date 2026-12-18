@@ -23,3 +23,28 @@ pub fn run_with_input(cmd: &mut Command, input: &[u8], what: &str) -> Result<Vec
         Err(format!("{what} failed ({}): {}", out.status, String::from_utf8_lossy(&out.stderr).trim()))
     }
 }
+
+/// Parse the free space (in bytes) from `df -Pk <path>` output.
+pub fn parse_df_free(text: &str) -> Option<u64> {
+    let line = text.lines().nth(1)?;
+    let kib: u64 = line.split_whitespace().nth(3)?.parse().ok()?;
+    Some(kib * 1024)
+}
+
+/// Free space on the filesystem that holds `path`.
+pub fn free_bytes(path: &std::path::Path) -> Result<u64, String> {
+    let out = run(Command::new("df").arg("-Pk").arg(path), "df")?;
+    parse_df_free(&out).ok_or_else(|| "cannot read the free disk space from df".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_free_space_from_df() {
+        let out = "Filesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/sda1         78643200 66846720   9017344      89% /\n";
+        assert_eq!(parse_df_free(out), Some(9017344 * 1024));
+        assert_eq!(parse_df_free("garbage"), None);
+    }
+}

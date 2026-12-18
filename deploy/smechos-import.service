@@ -1,0 +1,25 @@
+[Unit]
+Description=SmechOS import bot: Fedora recipes into smechos-rpm-recipes-upstream-rebuild
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=smechbot
+Group=smechbot
+EnvironmentFile=/etc/smechos-import/env
+Environment=HOME=/var/lib/smechos-import
+Environment=SMECHBOT_STATE=/var/lib/smechos-import/state
+StateDirectory=smechos-import
+ExecStart=/usr/local/bin/smechos-import-run
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true

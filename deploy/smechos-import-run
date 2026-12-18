@@ -1,0 +1,13 @@
+#!/bin/bash
+# Keeps a checkout of smechos-rpm-recipes-upstream-rebuild current and imports the packages in packages.txt.
+set -eu
+BOT=/usr/local/bin/smechos-import-bot
+REPO=/var/lib/smechos-import/repo
+URL=https://github.com/Smech-Labs/smechos-rpm-recipes-upstream-rebuild.git
+gitauth() { git -c credential.helper= -c "credential.helper=!$BOT credential" "$@"; }
+FREE_KB=$(df -Pk /var/lib/smechos-import | awk 'NR==2 {print $4}')
+if [ "$FREE_KB" -lt 6291456 ]; then echo "less than 6 GB free; not starting"; exit 1; fi
+[ -d "$REPO/.git" ] || gitauth clone --quiet "$URL" "$REPO"
+cd "$REPO"
+gitauth pull --quiet --ff-only origin rolling-testing
+exec "$BOT" import --target "$REPO" --list /etc/smechos-import/packages.txt --push
