@@ -1,0 +1,9 @@
+[package]
+name = "smechos-import-bot"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+description = "Imports Fedora dist-git recipes into smechos-rpm-recipes-upstream-rebuild, authenticated as a GitHub App"
+
+[dependencies]
