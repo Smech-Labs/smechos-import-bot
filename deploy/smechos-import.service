@@ -1,25 +1,21 @@
 [Unit]
-Description=SmechOS import bot: Fedora recipes into smechos-rpm-recipes-upstream-rebuild
+Description=SmechOS import bot (container): Fedora recipes into smechos-rpm-recipes-upstream-rebuild
+Requires=docker.service
+After=docker.service network-online.target
 Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot
-User=smechbot
-Group=smechbot
-EnvironmentFile=/etc/smechos-import/env
-Environment=HOME=/var/lib/smechos-import
-Environment=SMECHBOT_STATE=/var/lib/smechos-import/state
-StateDirectory=smechos-import
-ExecStart=/usr/local/bin/smechos-import-run
+ExecStartPre=-/usr/bin/docker rm -f smechos-import
+ExecStart=/usr/bin/docker run --rm --name smechos-import \
+  --user @UIDGID@ --read-only --tmpfs /tmp:rw,size=64m \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --pids-limit 256 --memory 1g --cpus 1 \
+  --env-file /etc/smechos-import/env \
+  -v /var/lib/smechos-import:/var/lib/smechos-import \
+  -v /etc/smechos-import/app-key.pem:/run/secrets/app-key.pem:ro \
+  -v /etc/smechos-import/packages.txt:/etc/smechos-import/packages.txt:ro \
+  smechos-import-bot:latest
 TimeoutStartSec=6h
 Nice=10
 IOSchedulingClass=idle
-NoNewPrivileges=true
-PrivateTmp=true
-PrivateDevices=true
-ProtectSystem=strict
-ProtectHome=true
-ProtectKernelTunables=true
-ProtectControlGroups=true
-RestrictSUIDSGID=true

@@ -44,14 +44,19 @@ Key rotation: GitHub allows several keys per App. Add the new key, switch `SMECH
 `cargo test --release` (needs `git` and `openssl`). The tests build fake Fedora repositories and import from
 them, and check the JWT's claims and signature against the key's public half.
 
-## Deployment (CX33)
+## Deployment (CX33, as a container)
 
-`deploy/` holds what runs on the Hetzner CX33: an unprivileged `smechbot` user, `smechos-import-run` (keeps a
-checkout current and imports the packages listed in `/etc/smechos-import/packages.txt`), a hardened systemd
-service and a daily timer. The timer stays disabled until the GitHub App key is in
-`/etc/smechos-import/app-key.pem` (owner `smechbot`, mode 600) and `SMECHBOT_APP_ID` is set in
-`/etc/smechos-import/env`.
+The bot runs on the Hetzner CX33 as a Docker container started by a systemd timer; nothing is installed on the
+host except the unit files and an unprivileged `smechbot` user that owns the state and the key.
+
+- `Dockerfile`: `ubuntu:24.04` plus git, curl, openssl and the prebuilt binary. The binary must be built against
+  glibc 2.39 or older (Debian 13 or Ubuntu 24.04), not a newer distribution's.
+- The container runs as the `smechbot` uid with a read-only root filesystem, no capabilities, no new privileges,
+  and limits of 1 GB memory, 1 CPU and 256 processes.
+- Mounted in, not baked in: `/var/lib/smechos-import` (checkout and token cache), the App key
+  (`/etc/smechos-import/app-key.pem`, read-only, mode 600) and `packages.txt` (read-only).
+- `deploy/install.sh` builds the image and installs the unit; the timer stays disabled until you enable it.
+- With nothing listed in `packages.txt` a run exits successfully without contacting anyone.
 
 The CX33's root disk is small and shared (Authentik's Postgres lives on it), so the bot stops when the disk has
-less than 6 GB free (`--min-free-gb`), and the runner refuses to start under the same limit. Build the binary
-against glibc 2.41 or older (Debian 13), not Rawhide's.
+less than 6 GB free (`--min-free-gb`), and the runner refuses to start under the same limit.
